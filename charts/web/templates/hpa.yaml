@@ -1,0 +1,23 @@
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "web.name" . }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "web.labels" . | nindent 4 }}
+  annotations:
+    company.io/owner: {{ .Values.owner | quote }}
+spec:
+  minReplicas: {{ .Values.replicaCount }}
+  maxReplicas: 10
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ include "web.name" . }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

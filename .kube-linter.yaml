@@ -1,0 +1,81 @@
+# Team policy for this repo. From the repository root, kube-linter loads this
+# file automatically (.kube-linter.yaml, then .kube-linter.yml).
+#
+#   kube-linter lint examples/good/web
+#
+# CI passes --config explicitly so the policy does not depend on the working
+# directory. Built-in checks stay enabled. customChecks are added on top.
+# `include` turns on extra built-ins that are off by default.
+#
+# `exclude` wins over `include`. It is empty on purpose.
+#
+# Do not ignore examples/bad here. Those manifests are supposed to fail, and
+# an ignorePaths entry would hide them from `kube-linter lint examples/bad`
+# as well, because ignore paths are part of whichever config is loaded.
+
+customChecks:
+  - name: required-label-app-name
+    template: required-label
+    params:
+      # Keys are regular expressions. Escape dots so this is the literal label.
+      key: 'app\.kubernetes\.io/name'
+    remediation: Set the app.kubernetes.io/name label on every object.
+
+  - name: required-annotation-owner
+    template: required-annotation
+    params:
+      key: 'company\.io/owner'
+      value: '[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+'
+    remediation: Set company.io/owner to the email of the team that runs the object.
+
+  - name: deployment-minimum-three-replicas
+    template: minimum-replicas
+    params:
+      minReplicas: 3
+    scope:
+      objectKinds:
+        - Deployment
+    remediation: Run at least three replicas so one node can be lost without an outage.
+
+  - name: forbid-nodeport-and-loadbalancer
+    template: forbidden-service-types
+    params:
+      forbiddenServiceTypes:
+        - NodePort
+        - LoadBalancer
+    remediation: Use ClusterIP and terminate traffic at an ingress or gateway.
+
+  - name: forbid-image-pull-always
+    template: image-pull-policy
+    params:
+      forbiddenPolicies:
+        - Always
+    remediation: Set imagePullPolicy to IfNotPresent and pin an immutable tag.
+
+  - name: drop-sys-admin
+    template: verify-container-capabilities
+    params:
+      forbiddenCapabilities:
+        - SYS_ADMIN
+    remediation: Drop SYS_ADMIN. It is a short path from a container to the host.
+
+checks:
+  doNotAutoAddDefaults: false
+  addAllBuiltIn: false
+  include:
+    - no-liveness-probe
+    - no-readiness-probe
+    - use-namespace
+    - default-service-account
+    - non-isolated-pod
+    - read-secret-from-env-var
+    - wildcard-in-rules
+    - cluster-admin-role-binding
+    - access-to-secrets
+    - access-to-create-pods
+    - dangling-networkpolicy
+    - dangling-networkpolicypeer-podselector
+    - dangling-horizontalpodautoscaler
+    - dangling-ingress
+    - hpa-minimum-three-replicas
+  exclude: []

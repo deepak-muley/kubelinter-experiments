@@ -1,0 +1,14 @@
+# Least privilege: configmaps only. No wildcard, no Secret access, no pod create.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: web
+  namespace: demo
+  labels:
+    app.kubernetes.io/name: web
+  annotations:
+    company.io/owner: platform@example.com
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch"]

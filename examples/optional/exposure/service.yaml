@@ -1,0 +1,16 @@
+# Off by default: exposed-services (NodePort and LoadBalancer).
+# The team policy encodes the same rule as forbid-nodeport-and-loadbalancer.
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: demo
+spec:
+  type: NodePort
+  selector:
+    app: web
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      nodePort: 30080

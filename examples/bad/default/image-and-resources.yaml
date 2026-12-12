@@ -1,0 +1,79 @@
+# Default checks: latest-tag, unset-cpu-requirements, unset-memory-requirements.
+# The second Deployment is pinned to no tag at all (`nginx`), which the same
+# latest-tag check rejects.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: web
+  namespace: demo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: latest-and-no-resources
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: latest-image
+  template:
+    metadata:
+      labels:
+        app: latest-image
+    spec:
+      serviceAccountName: web
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: nginx:latest
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65534
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: untagged
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: untagged-image
+  template:
+    metadata:
+      labels:
+        app: untagged-image
+    spec:
+      serviceAccountName: web
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: nginx
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65534
+            capabilities:
+              drop: ["ALL"]

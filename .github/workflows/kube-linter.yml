@@ -1,0 +1,130 @@
+# Two ways to run kube-linter in GitHub Actions.
+#
+# lesson-suite installs the same release as `brew install kube-linter` and runs
+# scripts/check.sh. That is the full set of lessons in this repo.
+#
+# action-ready and action-findings use stackrox/kube-linter-action. Copy those
+# jobs into an application repo and point `directory` at your manifests.
+# Do not point a blocking job at examples/bad: those files are supposed to fail.
+#
+# `version` is the GitHub release tag (v0.8.3). `kube-linter version` prints 0.8.3.
+
+name: kube-linter
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: kube-linter-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  KUBE_LINTER_VERSION: v0.8.3
+
+permissions:
+  contents: read
+
+jobs:
+  lesson-suite:
+    name: Lesson suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install kube-linter ${{ env.KUBE_LINTER_VERSION }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL -o kube-linter.tar.gz \
+            "https://github.com/stackrox/kube-linter/releases/download/${KUBE_LINTER_VERSION}/kube-linter-linux.tar.gz"
+          sudo tar -xzf kube-linter.tar.gz -C /usr/local/bin kube-linter
+          sudo chmod +x /usr/local/bin/kube-linter
+          kube-linter version
+
+      - name: Run every lesson
+        shell: bash
+        run: bash scripts/check.sh check
+
+  action-ready:
+    name: Action on ready manifests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: plain YAML
+            directory: examples/good/web
+            output: results/good-web.log
+          - name: Helm chart
+            directory: charts/web
+            output: results/helm-web.log
+          - name: Kustomize
+            directory: kustomize/web
+            output: results/kustomize-web.log
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Prepare output directory
+        shell: bash
+        run: mkdir -p results
+
+      - name: Scan ${{ matrix.name }}
+        uses: stackrox/kube-linter-action@v1.0.7
+        with:
+          directory: ${{ matrix.directory }}
+          config: .kube-linter.yaml
+          format: plain
+          output-file: ${{ matrix.output }}
+          version: v0.8.3
+
+  action-findings:
+    name: Action on intentional failures
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Prepare SARIF directory
+        shell: bash
+        run: mkdir -p results
+
+      # continue-on-error is a step key. It is not an input of the action.
+      # The step fails when kube-linter finds issues. The job continues so the
+      # SARIF upload still runs, then the next step requires that failure.
+      - name: Scan examples/bad/default
+        id: bad-scan
+        continue-on-error: true
+        uses: stackrox/kube-linter-action@v1.0.7
+        with:
+          directory: examples/bad/default
+          config: configs/defaults.yaml
+          format: sarif
+          output-file: results/kube-linter-bad.sarif
+          version: v0.8.3
+
+      # Code scanning accepts SARIF on public repositories. Private repositories
+      # need GitHub Advanced Security. A failed upload should not hide the lesson.
+      - name: Upload SARIF
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: results/kube-linter-bad.sarif
+          category: kube-linter-bad-samples
+
+      - name: Confirm the bad samples are still caught
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ steps.bad-scan.outcome }}" != "failure" ]]; then
+            echo "examples/bad/default produced no findings. Update the lesson samples."
+            exit 1
+          fi
+          echo "kube-linter reported findings for examples/bad/default, as expected."

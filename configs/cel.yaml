@@ -1,0 +1,19 @@
+# CEL checks return a string. A non-empty string is the finding.
+# An empty string means the object passed. A boolean result is an error.
+#
+#   kube-linter lint --config configs/cel.yaml examples/custom/cel
+
+customChecks:
+  - name: cel-deployment-replicas
+    template: cel-expression
+    params:
+      check: |
+        object.kind == "Deployment" && has(object.spec.replicas) && object.spec.replicas < 3
+          ? "spec.replicas must be at least 3"
+          : ""
+    scope:
+      objectKinds:
+        - Deployment
+    remediation: Raise spec.replicas to at least 3, or set the floor in an HPA.
+checks:
+  doNotAutoAddDefaults: true

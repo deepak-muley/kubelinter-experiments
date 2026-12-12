@@ -1,0 +1,65 @@
+# Default checks: privileged-container, privilege-escalation-container,
+# run-as-non-root, no-read-only-root-fs, host-network, host-pid, host-ipc,
+# docker-sock, sensitive-host-mounts, drop-net-raw-capability, unsafe-sysctls.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: web
+  namespace: demo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: insecure
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: insecure
+  template:
+    metadata:
+      labels:
+        app: insecure
+    spec:
+      serviceAccountName: web
+      hostNetwork: true
+      hostPID: true
+      hostIPC: true
+      securityContext:
+        sysctls:
+          - name: kernel.shm_rmid_forced
+            value: "1"
+      containers:
+        - name: app
+          image: busybox:1.36.1
+          command: ["sleep", "infinity"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          securityContext:
+            privileged: true
+            allowPrivilegeEscalation: true
+            readOnlyRootFilesystem: false
+            runAsNonRoot: false
+            runAsUser: 0
+            capabilities:
+              add:
+                - NET_RAW
+                - SYS_ADMIN
+          volumeMounts:
+            - name: etc
+              mountPath: /host/etc
+            - name: docker
+              mountPath: /var/run/docker.sock
+      volumes:
+        - name: etc
+          hostPath:
+            path: /etc
+        - name: docker
+          hostPath:
+            path: /var/run/docker.sock

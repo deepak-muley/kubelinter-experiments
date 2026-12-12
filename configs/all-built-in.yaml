@@ -1,0 +1,8 @@
+# Every built-in check, including ones this repo does not satisfy
+# (schema-validation, dnsconfig-options, sorted-keys, node affinity, and others).
+# schema-validation downloads Kubernetes schemas, so it needs network access.
+#
+#   kube-linter lint --config configs/all-built-in.yaml examples/good/web
+
+checks:
+  addAllBuiltIn: true

@@ -1,0 +1,17 @@
+# minAvailable is below the Deployment replica count, so a disruption can
+# still evict a pod. unhealthyPodEvictionPolicy is set on purpose.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: web
+  namespace: demo
+  labels:
+    app.kubernetes.io/name: web
+  annotations:
+    company.io/owner: platform@example.com
+spec:
+  minAvailable: 2
+  unhealthyPodEvictionPolicy: IfHealthyBudget
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web

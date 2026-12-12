@@ -1,0 +1,54 @@
+# Passes the default checks. privileged: true is ignored, and so is
+# privilege-escalation-container, because kube-linter treats privileged mode
+# as privilege escalation even when allowPrivilegeEscalation is false.
+# Other checks still run. Use configs/defaults.yaml so the team policy is not applied:
+#   kube-linter lint --config configs/defaults.yaml examples/ignore/justified.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: web
+  namespace: demo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: device-plugin
+  namespace: demo
+  annotations:
+    ignore-check.kube-linter.io/privileged-container: "Needs privileged mode to program the NIC. Reviewed 2026-12-12."
+    ignore-check.kube-linter.io/privilege-escalation-container: "privileged: true is reported as privilege escalation. Same exception."
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: device-plugin
+  template:
+    metadata:
+      labels:
+        app: device-plugin
+    spec:
+      serviceAccountName: web
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: plugin
+          image: busybox:1.36.1
+          command: ["sleep", "infinity"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          securityContext:
+            privileged: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65534
+            capabilities:
+              drop: ["ALL"]

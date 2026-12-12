@@ -1,0 +1,20 @@
+# Off by default: no-liveness-probe, no-readiness-probe.
+# The team policy turns both on. The ready web Deployment sets both probes.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: busybox:1.36.1

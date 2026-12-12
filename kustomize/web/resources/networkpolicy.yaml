@@ -1,0 +1,46 @@
+# One policy selects the web Deployment. The other selects the batch Job and
+# CronJob. Peer podSelectors name pods that exist in this directory.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web
+  namespace: demo
+  labels:
+    app.kubernetes.io/name: web
+  annotations:
+    company.io/owner: platform@example.com
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: web
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web-batch
+  namespace: demo
+  labels:
+    app.kubernetes.io/name: web-batch
+  annotations:
+    company.io/owner: platform@example.com
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: web-batch
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: web

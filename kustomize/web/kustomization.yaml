@@ -1,0 +1,22 @@
+# Lint this directory, not a parent that points at manifests outside it.
+# kube-linter's kustomize loader only reads files inside the directory you pass.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: demo
+resources:
+  - resources/serviceaccount.yaml
+  - resources/role.yaml
+  - resources/rolebinding.yaml
+  - resources/configmap.yaml
+  - resources/deployment.yaml
+  - resources/service.yaml
+  - resources/networkpolicy.yaml
+  - resources/pdb.yaml
+  - resources/hpa.yaml
+  - resources/job.yaml
+  - resources/cronjob.yaml
+replicas:
+  - name: web
+    count: 3
+commonAnnotations:
+  environment: prod

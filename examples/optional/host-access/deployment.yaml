@@ -1,0 +1,33 @@
+# Off by default: writable-host-mount, privileged-ports, unsafe-proc-mount, no-node-affinity.
+# Ports below 1024 are privileged ports. procMount Unmasked removes the runtime's /proc mask.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: host-access
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: host-access
+  template:
+    metadata:
+      labels:
+        app: host-access
+    spec:
+      containers:
+        - name: host-access
+          image: busybox:1.36.1
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          securityContext:
+            procMount: Unmasked
+          volumeMounts:
+            - name: logs
+              mountPath: /var/log
+      volumes:
+        - name: logs
+          hostPath:
+            path: /var/log

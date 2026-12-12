@@ -1,0 +1,21 @@
+# Off by default: required-label-owner (label key "owner") and
+# required-annotation-email (annotation key "email").
+# These are not the team checks in .kube-linter.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: busybox:1.36.1

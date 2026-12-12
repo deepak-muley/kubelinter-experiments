@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web
+  namespace: demo
+  labels:
+    app.kubernetes.io/name: web
+  annotations:
+    company.io/owner: platform@example.com
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      location / {
+        return 200 'ok\n';
+      }
+    }

@@ -1,0 +1,8 @@
+# Built-in default checks only. Pass this file when you want the bad samples
+# to show the defaults, without the team policy in .kube-linter.yaml.
+#
+#   kube-linter lint --config configs/defaults.yaml examples/bad/default
+
+checks:
+  doNotAutoAddDefaults: false
+  addAllBuiltIn: false

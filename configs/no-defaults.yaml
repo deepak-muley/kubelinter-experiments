@@ -1,0 +1,8 @@
+# Start from an empty check set, then add checks with --include.
+#
+#   kube-linter lint --config configs/no-defaults.yaml \
+#     --include use-namespace examples/optional/use-namespace
+
+checks:
+  doNotAutoAddDefaults: true
+  addAllBuiltIn: false
